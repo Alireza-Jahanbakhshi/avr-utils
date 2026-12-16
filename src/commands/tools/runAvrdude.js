@@ -1,35 +1,48 @@
 const { spawn } = require("child_process");
-const vscode = require("vscode");
 
 /**
  * @param {string} avrdudePath
  * @param {readonly string[] | any[]} args
  * @param {boolean} useSystemAvrdude
+ * @param {(chunk: string) => void} [onOutput]
  */
-function runAvrdude(avrdudePath, args, useSystemAvrdude) {
+function runAvrdude(avrdudePath, args, useSystemAvrdude, onOutput) {
   return new Promise((resolve, reject) => {
-    const process = spawn(avrdudePath, args, {
+    const child = spawn(avrdudePath, args, {
       shell: useSystemAvrdude,
+      windowsHide: true,
       stdio: ["ignore", "pipe", "pipe"],
     });
 
     let output = "";
     let errorOutput = "";
+    let settled = false;
 
-    process.stdout.on("data", (data) => {
-      output += data.toString();
+    const handle = (data) => {
+      const text = data.toString();
+      output += text;
+      if (onOutput) onOutput(text);
+      return text;
+    };
+
+    child.stdout.on("data", (data) => {
+      handle(data);
     });
 
-    process.stderr.on("data", (data) => {
-      output += data.toString();
-      errorOutput += data.toString();
+    child.stderr.on("data", (data) => {
+      errorOutput += handle(data);
     });
 
-    process.on("close", (code) => {
+    child.on("close", (code) => {
+      if (settled) return;
+      settled = true;
+      const hasError =
+        /(^|\n)\s*Error:|expected signature|not in sync|can't open device|initialization failed|target doesn't answer/i.test(
+          output
+        );
       const isSuccess =
-        code === 0 ||
-        output.includes("avrdude done.  Thank you.") ||
-        output.includes("bytes of flash verified");
+        !hasError &&
+        (code === 0 || output.includes("bytes of flash verified"));
 
       if (isSuccess) {
         resolve({
@@ -39,13 +52,16 @@ function runAvrdude(avrdudePath, args, useSystemAvrdude) {
         });
       } else {
         const errorMsg =
-          errorOutput ||
+          output.trim() ||
+          errorOutput.trim() ||
           `avrdude failed with exit code ${code}. No specific error message available.`;
         reject(new Error(errorMsg));
       }
     });
 
-    process.on("error", (error) => {
+    child.on("error", (error) => {
+      if (settled) return;
+      settled = true;
       if (useSystemAvrdude && error.name === "ENOENT") {
         reject(new Error("avrdude not found in system PATH"));
       } else {
@@ -55,4 +71,4 @@ function runAvrdude(avrdudePath, args, useSystemAvrdude) {
   });
 }
 
-module.exports = runAvrdude
+module.exports = runAvrdude;

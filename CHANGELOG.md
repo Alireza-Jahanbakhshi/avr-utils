@@ -2,6 +2,16 @@
 
 All notable changes to the "avr-utils" extension will be documented in this file.
 
+### 0.3.2
+- Faster builds: single-pass `avr-gcc` compile and link, direct process spawning, no redundant object compilation.
+- Registered language providers on activation and added cached header/include/symbol indexes.
+- Added AVR C snippets, AVR register and libc completions, include completions, and AVR assembly completions.
+- Reworked diagnostics parsing for errors and warnings with an AVR Utils output channel.
+- Re-enabled and redesigned the Serial Monitor with theme-aware UI, port discovery, timestamps, pause, and persisted settings.
+- Added MCU signature mismatch detection with one-click switch, rebuild, and upload.
+- Fixed avrdude success detection and duplicate upload output.
+- Improved status bar actions and VSIX packaging output (`avr_utils.vsix`).
+
 ### 0.3.1
 - Disabled serial monitor functionality since it causes the extension to crash
 - Updated vscode dependency to ^1.75.0

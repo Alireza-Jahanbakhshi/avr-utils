@@ -1,101 +1,125 @@
-let vscode = require("vscode");
+const vscode = require("vscode");
+const path = require("path");
+const { getWorkspace } = require("../core/workspaceManager");
 
 /**
- * 
- * @param {string} fullErrorMessageOutput 
- * @returns {{ file: string, position: vscode.Position, message: string, snippet: string }[]}
+ * Parse avr-gcc / avr-as / linker output into diagnostics.
+ * Handles both `file:line:col: error: msg` and `file:line: error: msg`.
+ * @param {string} fullErrorMessageOutput
+ * @returns {{ file: string, position: vscode.Position, severity: vscode.DiagnosticSeverity, message: string, snippet: string }[]}
  */
 function parseErrors(fullErrorMessageOutput) {
-    const errorPattern = /(.*):(\d+):(\d+): error: (.*)/;
-    const snippetPattern = /(.*)[\n|\r][\n|\r](.*)[\n|\r][\n|\r](.*)/;
+  const errorPattern =
+    /^(.+?):(\d+)(?::(\d+))?:\s+(fatal error|error|warning|note):\s+(.*)$/;
+  const errors = [];
+  const lines = String(fullErrorMessageOutput || "").split(/\r?\n/);
 
-    const lines = fullErrorMessageOutput.split('\n');
-    const errors = [];
-    let currentFile = '';
+  for (let i = 0; i < lines.length; i++) {
+    const match = lines[i].match(errorPattern);
+    if (!match) continue;
 
-    for (let i = 0; i < lines.length; i++) {
-        const match = lines[i].match(errorPattern);
-        if (match) {
-            // Extract file, line, and error message
-            currentFile = match[1];
-            const lineNumber = parseInt(match[2], 10) - 1; // Convert to 0-indexed
-            const characterIndex = parseInt(match[3], 10) - 1;
-            const message = match[4];
+    const file = match[1].trim();
+    const lineNumber = Math.max(0, parseInt(match[2], 10) - 1);
+    const characterIndex = Math.max(0, parseInt(match[3] || "1", 10) - 1);
+    const kind = match[4];
+    const message = match[5];
 
-            // Try to get the code snippet on subsequent lines
-            const snippetMatch = lines.slice(i + 1, i + 4).join('\n').match(snippetPattern);
-            // console.log(snippetMatch)
-            // const snippet = snippetMatch ? `${snippetMatch[1]}\n${snippetMatch[2]}\n${snippetMatch[3]}\n` : '';
-            const snippet = '';
-            var pos = new vscode.Position(lineNumber,characterIndex);
+    let severity = vscode.DiagnosticSeverity.Error;
+    if (kind === "warning") severity = vscode.DiagnosticSeverity.Warning;
+    else if (kind === "note") severity = vscode.DiagnosticSeverity.Information;
 
-            errors.push({ file: currentFile, position: pos, message, snippet });
-        }
-    }
+    errors.push({
+      file,
+      position: new vscode.Position(lineNumber, characterIndex),
+      severity,
+      message,
+      snippet: "",
+    });
+  }
 
-    return errors;
+  return errors;
 }
 
 /**
  * @type {Map<string, Array<vscode.Diagnostic>>}
  */
-let filesWithDiagnotics = new Map;
+let filesWithDiagnotics = new Map();
 
 /**
  * @type {vscode.DiagnosticCollection}
  */
-let globalDiagnostics = vscode.languages.createDiagnosticCollection('AVR Utils');
+let globalDiagnostics = vscode.languages.createDiagnosticCollection("AVR Utils");
+
+function resolveFileUri(file) {
+  if (path.isAbsolute(file)) {
+    return vscode.Uri.file(file);
+  }
+  try {
+    const workspace = getWorkspace();
+    if (workspace) {
+      return vscode.Uri.file(path.resolve(workspace.uri.fsPath, file));
+    }
+  } catch (_) {
+    // ignore
+  }
+  return vscode.Uri.file(file);
+}
 
 /**
- * 
- * @param {string} key 
- * @param {vscode.Diagnostic} diagnostic 
+ * @param {string} key
+ * @param {vscode.Diagnostic} diagnostic
  */
 function pushDiagnostic(key, diagnostic) {
-    let oldvalue = filesWithDiagnotics.get(key);
-    if (oldvalue) {
-        oldvalue.push(diagnostic);
-        filesWithDiagnotics.set(key, oldvalue);
-    } else {
-        filesWithDiagnotics.set(key, [diagnostic]);
-    }
+  let oldvalue = filesWithDiagnotics.get(key);
+  if (oldvalue) {
+    oldvalue.push(diagnostic);
+  } else {
+    filesWithDiagnotics.set(key, [diagnostic]);
+  }
 }
 
 /**
- * Adds diagnostics to the "Problems tab"
- * @param {{ file: string, position: vscode.Position, message: string, snippet: string }[]} errors 
+ * Adds diagnostics to the "Problems" panel.
+ * @param {{ file: string, position: vscode.Position, severity?: vscode.DiagnosticSeverity, message: string, snippet?: string }[]} errors
  */
 function addDiagnostics(errors) {
-    filesWithDiagnotics.clear();
+  filesWithDiagnotics.clear();
 
-    errors.forEach(error => {
-        const range = new vscode.Range(error.position, error.position); // Adjust the range as needed
+  errors.forEach((error) => {
+    const range = new vscode.Range(error.position, error.position.translate(0, 1));
 
-        const diagnostic = new vscode.Diagnostic(range, error.message, vscode.DiagnosticSeverity.Error);
-        diagnostic.source = 'AVR Utils';
-        pushDiagnostic(error.file, diagnostic);
-    });
-    filesWithDiagnotics.forEach((value, key) => {
-        const uri = vscode.Uri.file(key);
-        globalDiagnostics.set(uri, value);
-    });
+    const diagnostic = new vscode.Diagnostic(
+      range,
+      error.message,
+      error.severity === undefined
+        ? vscode.DiagnosticSeverity.Error
+        : error.severity
+    );
+    diagnostic.source = "AVR Utils";
+    pushDiagnostic(error.file, diagnostic);
+  });
+  filesWithDiagnotics.forEach((value, key) => {
+    globalDiagnostics.set(resolveFileUri(key), value);
+  });
 }
 
 /**
- * @param {string} fullErrorMessage 
+ * @param {string} fullErrorMessage
  */
 function generateDiagnostics(fullErrorMessage) {
-    clearDiagnostics();
-    let parse = parseErrors(fullErrorMessage);
-    addDiagnostics(parse);
+  clearDiagnostics();
+  const parsed = parseErrors(fullErrorMessage);
+  addDiagnostics(parsed);
 }
 
 function clearDiagnostics() {
-    globalDiagnostics.clear();
+  filesWithDiagnotics.clear();
+  globalDiagnostics.clear();
 }
 
 module.exports = {
-    generateDiagnostics,
-    clearDiagnostics,
-    diagnosticsCollection: globalDiagnostics,
-}
+  generateDiagnostics,
+  clearDiagnostics,
+  parseErrors,
+  diagnosticsCollection: globalDiagnostics,
+};

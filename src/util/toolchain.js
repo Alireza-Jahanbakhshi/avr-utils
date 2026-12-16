@@ -9,11 +9,21 @@ const {
 } = require("../services/storageService");
 const { execSync } = require("child_process");
 
+function expandHome(directory) {
+  if (!directory) return directory;
+  if (directory === "~") return os.homedir();
+  if (directory.startsWith("~/") || directory.startsWith("~\\")) {
+    return path.join(os.homedir(), directory.slice(2));
+  }
+  return directory;
+}
+
 function getToolchainDirectory() {
-  return getSetting(
+  const directory = getSetting(
     Setting.TOOLCHAIN_DIRECTORY,
-    path.join(os.homedir(), "Documents")
+    path.join(os.homedir(), "Documents", "AVR Utils", "toolchain")
   );
+  return expandHome(directory);
 }
 
 function getToolchainIncludesDirectory() {
@@ -92,10 +102,16 @@ function testToolchainExistence(
     const executables = ["avr-gcc", "avr-as"];
 
     for (const executable of executables) {
-      const executablePath = path.join(binDirectory, executable);
+      const candidates =
+        process.platform === "win32"
+          ? [path.join(binDirectory, `${executable}.exe`), path.join(binDirectory, executable)]
+          : [path.join(binDirectory, executable)];
+      const executablePath = candidates.find((candidate) =>
+        fs.existsSync(candidate)
+      );
 
       // Check if the executable exists
-      if (!fs.existsSync(executablePath)) {
+      if (!executablePath) {
         return {
           success: false,
           message: `Executable ${executable} is missing.`,
@@ -106,6 +122,7 @@ function testToolchainExistence(
       try {
         const output = execSync(`"${executablePath}" --version`, {
           encoding: "utf-8",
+          windowsHide: true,
         });
         console.log(`${executable} output:\n${output}`);
       } catch (error) {

@@ -1,15 +1,7 @@
-const { registerCompletions } = require("../providers/completionsProvider");
-const { createLinkProvider } = require("../providers/documentLinkProvider");
 const path = require("path");
 const fs = require("fs");
-const { getExtensionContext } = require("../core/contextManager");
 const vscode = require("vscode");
 const { events, ExtensionEvents } = require("../util/events");
-
-vscode.workspace.onDidChangeWorkspaceFolders((_changeEvent) => {
-  events.emit(ExtensionEvents.WORKSPACE_CHANGED);
-  processWorkspaceChange();
-});
 
 // handling active workspace
 /** @type {vscode.WorkspaceFolder} */
@@ -27,39 +19,38 @@ function getWorkspaceFolderPath() {
   return getWorkspace().uri.fsPath;
 }
 
-let check = false;
+let checkingWorkspace = false;
 /** Helper function to ensure the caller only runs within a workspace */
 function executedWithinWorkspace() {
-  if (!getWorkspace()) {
-    if (!check) {
-      check = true;
-      processWorkspaceChange();
-      return executedWithinWorkspace();
-    } else {
-      vscode.window.showErrorMessage("Please open a workspace folder first.");
-      check = false;
-      return false;
-    }
+  if (getWorkspace()) {
+    return true;
   }
-
-  return true;
+  const folders = vscode.workspace.workspaceFolders;
+  if (folders && folders.length === 1) {
+    events.emit(ExtensionEvents.WORKSPACE_READY, folders[0]);
+    return !!getWorkspace();
+  }
+  if (folders && folders.length > 1 && !checkingWorkspace) {
+    checkingWorkspace = true;
+    processWorkspaceChange().finally(() => {
+      checkingWorkspace = false;
+    });
+    return false;
+  }
+  vscode.window.showErrorMessage("Please open a workspace folder first.");
+  return false;
 }
-// handling switching workspaces
 
 async function selectWorkspace() {
-  activeWorkspace = await vscode.window.showWorkspaceFolderPick({
+  return await vscode.window.showWorkspaceFolderPick({
     placeHolder: "Select preferred workspace",
   });
-  if (activeWorkspace) {
-    events.emit(ExtensionEvents.WORKSPACE_READY, activeWorkspace);
-  }
-  return activeWorkspace;
 }
 
 async function processWorkspaceChange() {
   const folders = vscode.workspace.workspaceFolders;
   // Unload if no more folders
-  if (!folders) {
+  if (!folders || folders.length === 0) {
     activeWorkspace = null;
     events.emit(ExtensionEvents.WORKSPACE_UNLOADED);
     return false;
@@ -69,11 +60,11 @@ async function processWorkspaceChange() {
     activeWorkspace = folders[0];
     events.emit(ExtensionEvents.WORKSPACE_READY, activeWorkspace);
     return true;
-  } else if (!folders.includes(activeWorkspace)) {
+  }
+  if (!activeWorkspace || !folders.some((f) => f.uri.fsPath === activeWorkspace.uri.fsPath)) {
     const wsp = await selectWorkspace();
     if (wsp) {
-      activeWorkspace = wsp;
-      events.emit(ExtensionEvents.WORKSPACE_READY, activeWorkspace);
+      events.emit(ExtensionEvents.WORKSPACE_READY, wsp);
       return true;
     }
   }
@@ -84,35 +75,30 @@ async function processWorkspaceChange() {
 // Listeners ///////////////////////////////
 ////////////////////////////////////////////
 
+vscode.workspace.onDidChangeWorkspaceFolders(() => {
+  events.emit(ExtensionEvents.WORKSPACE_CHANGED);
+  processWorkspaceChange();
+});
+
 events.on(ExtensionEvents.WORKSPACE_READY, (_activeWorkspace) => {
   activeWorkspace = _activeWorkspace;
   if (!activeWorkspace) return;
-  
-  const pathtovscode = path.join(getWorkspaceFolderPath(), ".vscode");
-  if (!fs.existsSync(pathtovscode)) {
-    fs.mkdirSync(pathtovscode);
+
+  try {
+    const pathtovscode = path.join(getWorkspaceFolderPath(), ".vscode");
+    if (!fs.existsSync(pathtovscode)) {
+      fs.mkdirSync(pathtovscode, { recursive: true });
+    }
+  } catch (err) {
+    console.error("Failed to create .vscode directory:", err);
   }
-  getExtensionContext().subscriptions.push(
-    createLinkProvider(/#(\s*?)include "(.*)"/, getWorkspaceFolderPath())
-  );
-  getExtensionContext().subscriptions.push(
-    registerCompletions({
-      directory: getWorkspaceFolderPath(),
-      triggers: ['"'],
-      regex: /#include\s+"([^"]*)$/,
-      end: "",
-    })
-  );
 });
 
 events.on(ExtensionEvents.WORKSPACE_CHANGED, () => {
-  getExtensionContext().subscriptions.pop();
-  getExtensionContext().subscriptions.pop();
   processWorkspaceChange();
 });
 
 module.exports = {
-  // isInWorkspace,
   getWorkspace,
   getWorkspaceName,
   getWorkspaceFolderPath,

@@ -15,6 +15,10 @@ const { setSetting, Setting } = require("../../services/storageService");
  */
 async function getToolchain() {
     const toolchainSource = new DownloadSource("https://ww1.microchip.com/downloads/aemDocuments/documents/DEV/ProductDocuments/SoftwareTools/");
+    // Keep the original source but make sure the Documents directory exists.
+    try {
+        fs.mkdirSync(path.join(os.homedir(), "Documents"), { recursive: true });
+    } catch (_) {}
     toolchainSource.setFileNames({
         "windows": "avr8-gnu-toolchain-3.7.0.1796-win32.any.x86_64.zip",
         "mac": "avr8-gnu-toolchain-3.7.0.1796-darwin.any.x86_64.tar.gz",
@@ -85,7 +89,7 @@ async function getToolchain() {
                             filePath,
                             directory,
                         };
-                        extractArchive(extractOptions);
+                        await extractArchive(extractOptions);
 
                         // Save the selected directory as the toolchain_directory so that users don't have to download the toolchain every time. 
                         setSetting(Setting.TOOLCHAIN_DIRECTORY, directory, true);

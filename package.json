@@ -2,7 +2,7 @@
     "name": "avr-utils",
     "displayName": "AVR Utils",
     "description": "This extension will help you to compile code for avr based microcontrollers straight from the comfort of your favourite code editor!",
-    "version": "0.3.1",
+    "version": "0.3.2",
     "repository": {
         "url": "https://github.com/StrongTheDev/avr-utils.git",
         "type": "git"
@@ -16,7 +16,16 @@
         "Other"
     ],
     "activationEvents": [
-        "onLanguage:asm"
+        "onLanguage:avr-c",
+        "onLanguage:asm",
+        "onCommand:avr-utils.openMicrochipStudioProject",
+        "onCommand:avr-utils.createProject",
+        "onCommand:avr-utils.compileProject",
+        "onCommand:avr-utils.uploadToMicrocontroller",
+        "onCommand:avr-utils.uploadToMicrocontroller.alt",
+        "onCommand:avr-utils.openSerialMonitor",
+        "onCommand:avr-utils.selectDevice",
+        "onCommand:avr-utils.getToolchain"
     ],
     "main": "./dist/extension.js",
     "contributes": {
@@ -32,45 +41,50 @@
             {
                 "command": "avr-utils.compileProject",
                 "title": "AVR Utils: Build/Compile",
-                "icon": "$(play)",
-                "enablement": "resourceLangId =~ /^(avr-c|asm)$/"
+                "icon": "$(play)"
             },
             {
                 "command": "avr-utils.uploadToMicrocontroller",
                 "title": "AVR Utils: Upload to Microcontroller",
-                "icon": "$(arrow-up)",
-                "enablement": "resourceLangId =~ /^(avr-c|asm)$/"
+                "icon": "$(cloud-upload)"
             },
             {
                 "command": "avr-utils.uploadToMicrocontroller.alt",
                 "title": "AVR Utils: Change Upload settings & Upload",
-                "icon": "$(gear)",
-                "enablement": "resourceLangId =~ /^(avr-c|asm)$/"
+                "icon": "$(gear)"
             },
             {
                 "command": "avr-utils.openSerialMonitor",
                 "title": "AVR Utils: Open Serial Monitor",
-                "icon": "$(terminal)",
-                "enablement": "false && resourceLangId =~ /^(avr-c|asm)$/"
+                "icon": "$(plug)"
+            },
+            {
+                "command": "avr-utils.selectDevice",
+                "title": "AVR Utils: Select Device",
+                "icon": "$(circuit-board)"
+            },
+            {
+                "command": "avr-utils.getToolchain",
+                "title": "AVR Utils: Download Toolchain"
             }
         ],
         "menus": {
             "editor/title": [
                 {
                     "command": "avr-utils.compileProject",
-                    "group": "navigation",
+                    "group": "navigation@1",
                     "when": "editorLangId =~ /^(avr-c|asm)$/"
                 },
                 {
                     "command": "avr-utils.uploadToMicrocontroller",
-                    "group": "navigation",
+                    "group": "navigation@2",
                     "when": "editorLangId =~ /^(avr-c|asm)$/",
                     "alt": "avr-utils.uploadToMicrocontroller.alt"
                 },
                 {
                     "command": "avr-utils.openSerialMonitor",
-                    "group": "navigation",
-                    "when": "false && editorLangId =~ /^(avr-c|asm)$/"
+                    "group": "navigation@3",
+                    "when": "editorLangId =~ /^(avr-c|asm)$/"
                 }
             ]
         },
@@ -109,11 +123,14 @@
                 "id": "asm",
                 "extensions": [
                     ".asm",
-                    ".s"
+                    ".s",
+                    ".S"
                 ],
                 "aliases": [
+                    "AVR Assembly",
                     "Assembly"
-                ]
+                ],
+                "configuration": "./syntax/asm-config.json"
             }
         ],
         "grammars": [
@@ -141,6 +158,79 @@
                 }
             },
             {
+                "title": "Build",
+                "properties": {
+                    "avr-utils.build.optimization": {
+                        "type": "string",
+                        "enum": [
+                            "-Os",
+                            "-O0",
+                            "-O1",
+                            "-O2",
+                            "-O3"
+                        ],
+                        "default": "-Os",
+                        "description": "Optimization flag passed to avr-gcc. -Os optimizes for size (recommended for AVR)."
+                    },
+                    "avr-utils.build.extraFlags": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "default": [
+                            "-Wall"
+                        ],
+                        "description": "Extra flags passed to avr-gcc when building C files (for example -DF_CPU=16000000UL)."
+                    }
+                }
+            },
+            {
+                "title": "Serial Monitor",
+                "properties": {
+                    "avr-utils.serial.defaultBaudRate": {
+                        "type": "string",
+                        "enum": [
+                            "300",
+                            "1200",
+                            "2400",
+                            "4800",
+                            "9600",
+                            "19200",
+                            "38400",
+                            "57600",
+                            "115200",
+                            "230400",
+                            "250000",
+                            "500000",
+                            "1000000"
+                        ],
+                        "default": "9600",
+                        "description": "Default baud rate for the serial monitor."
+                    },
+                    "avr-utils.serial.defaultPort": {
+                        "type": "string",
+                        "default": "",
+                        "description": "Default serial port for the serial monitor (e.g. COM3 or /dev/ttyUSB0)."
+                    },
+                    "avr-utils.serial.lineEnding": {
+                        "type": "string",
+                        "enum": [
+                            "None",
+                            "Newline",
+                            "Carriage Return",
+                            "Both"
+                        ],
+                        "default": "Newline",
+                        "description": "Line ending appended when sending data from the serial monitor."
+                    },
+                    "avr-utils.serial.timestamps": {
+                        "type": "boolean",
+                        "default": false,
+                        "description": "Show timestamps next to serial monitor output."
+                    }
+                }
+            },
+            {
                 "title": "Miscellaneous",
                 "properties": {
                     "avr-utils.extensionRootPath": {
@@ -157,15 +247,15 @@
         "lint": "eslint .",
         "pretest": "npm run lint",
         "test": "node ./test/runTest.js",
-        "vscode:prepub": "npm run esbuild-base -- --minify",
-        "esbuild-base": "esbuild ./dist/extension.js --bundle --outfile=out/main.js --external:vscode --format=cjs --platform=node",
-        "esbuild": "npm run esbuild-base -- --sourcemap",
-        "esbuild-watch": "npm run esbuild-base -- --sourcemap --watch",
+        "vscode:prepub": "npm run build",
+        "esbuild-base": "node ./esbuild.js",
+        "esbuild": "node ./esbuild.js --sourcemap",
+        "esbuild-watch": "node ./esbuild.js --sourcemap --watch",
         "test-compile": "tsc -p ./",
-        "avr-utils": "npm run esbuild-base",
+        "avr-utils": "npm run build",
         "build": "node ./esbuild.js",
-        "pack": "vsce pack",
-        "build-pack": "npm run build && vsce pack"
+        "pack": "vsce package --out avr_utils.vsix",
+        "build-pack": "npm run build && npm run pack"
     },
     "devDependencies": {
         "@electron/rebuild": "^3.7.2",

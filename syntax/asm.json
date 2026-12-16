@@ -1,32 +1,22 @@
 {
-    "name": "Assembly",
+    "name": "AVR Assembly",
     "scopeName": "source.asm",
     "filetypes": ["asm"],
     "patterns": [
-        {
-            "include": "#comments"
-        },
-        {
-            "include": "#keywords"
-        },
-        {
-            "include": "#numbers"
-        },
-        {
-            "include": "#functionNames"
-        },
-        {
-            "include": "#preprocessor"
-        },
-        {
-            "include": "#identifiers"
-        }
+        { "include": "#comments" },
+        { "include": "#directives" },
+        { "include": "#keywords" },
+        { "include": "#registers" },
+        { "include": "#numbers" },
+        { "include": "#labels" },
+        { "include": "#strings" },
+        { "include": "#identifiers" }
     ],
     "repository": {
         "comments": {
             "patterns": [
                 {
-                    "begin": "^/\\*",
+                    "begin": "/\\*",
                     "end": "\\*/",
                     "name": "comment.block.asm"
                 },
@@ -40,51 +30,75 @@
                 }
             ]
         },
-        "keywords":{
+        "directives": {
             "patterns": [
                 {
-                    "name": "keyword.asm",
-                    "match": "^\\s*?\\b(add|adc|adiw|sub|sbc|subi|sbiw|and|andi|or|ori|eor|com|neg|sbr|cbr|inc|dec|tst|clr|ser|cpse|cp|cpc|cpi|sbrc|sbrs|sbi|cbi|brbs|brbc|rjmp|rcall|icall|ret|reti|jmp|call|ldi|lds|ld|ldx|ldy|ldz|sts|st|stx|sty|stz|lpm|elpm|spm|in|out|push|pop|lsl|lsr|rol|ror|asr|swap|bset|bclr|sbi|cbi|bld|bst|sec|sez|sen|sev|ses|seh|sei|clc|clz|cln|clv|cls|clh|cli|wdr|break|nop|sleep|wakeup)\\b"
+                    "name": "keyword.control.directive.asm",
+                    "match": "^\\s*\\.(include|device|org|equ|set|def|undef|byte|db|word|dw|long|ascii|asciz|section|cseg|dseg|eseg|macro|endm|if|ifdef|ifndef|else|endif|global|extern|list|nolist|error|warning|message)\\b"
                 }
             ]
         },
-        "numbers":{
-            "patterns":[
+        "keywords": {
+            "patterns": [
+                {
+                    "name": "keyword.instruction.asm",
+                    "match": "\\b(add|adc|adiw|sub|subi|sbc|sbci|sbiw|and|andi|or|ori|eor|com|neg|sbr|cbr|inc|dec|tst|clr|ser|mul|muls|mulsu|fmul|fmuls|fmulsu|mov|movw|cpse|cp|cpc|cpi|sbrc|sbrs|sbi|cbi|sbic|sbis|brbs|brbc|breq|brne|brcs|brcc|brsh|brlo|brmi|brpl|brge|brlt|brhs|brhc|brts|brtc|brvs|brvc|brie|brid|rjmp|ijmp|eijmp|rcall|icall|eicall|ret|reti|jmp|call|ldi|lds|ldd|ld|ldx|ldy|ldz|sts|std|st|stx|sty|stz|lpm|elpm|spm|in|out|push|pop|lsl|lsr|rol|ror|asr|swap|bset|bclr|bld|bst|sec|sez|sen|sev|ses|seh|set|clc|clz|cln|clv|cls|clh|clt|sei|cli|wdr|sleep|wakeup|break|xch|las|lac|lat|nop)\\b"
+                }
+            ]
+        },
+        "registers": {
+            "patterns": [
+                {
+                    "name": "variable.language.register.asm",
+                    "match": "\\b(r[0-9]|r1[0-9]|r2[0-9]|r3[01]|XL|XH|YL|YH|ZL|ZH|SREG|SPL|SPH)\\b"
+                }
+            ]
+        },
+        "numbers": {
+            "patterns": [
+                {
+                    "name": "constant.numeric.hex.asm",
+                    "match": "\\b0[xX][0-9a-fA-F]+\\b"
+                },
+                {
+                    "name": "constant.numeric.binary.asm",
+                    "match": "\\b0[bB][01]+\\b"
+                },
                 {
                     "name": "constant.numeric.asm",
-                    "match": "\\$[0-9]+"
+                    "match": "\\$[0-9a-fA-F]+"
+                },
+                {
+                    "name": "constant.numeric.decimal.asm",
+                    "match": "\\b\\d+\\b"
                 }
             ]
         },
-        "functionNames": {
+        "labels": {
             "patterns": [
                 {
-                    "name": "entity.name.function.asm",
-                    "match": "\\b([A-Za-z_][A-Za-z0-9_]*)\\b"
+                    "name": "entity.name.function.label.asm",
+                    "match": "^\\s*([A-Za-z_][A-Za-z0-9_]*)\\s*:"
                 }
             ]
         },
-        "preprocessor": {
+        "strings": {
             "patterns": [
                 {
-                    "name": "keyword.control.asm",
-                    "match": "^\\.include\\b"
+                    "name": "string.quoted.double.asm",
+                    "match": "\"(?:[^\"\\\\]|\\\\.)*\""
                 },
                 {
-                    "name": "keyword.control.asm",
-                    "match": "^\\.equ\\b"
-                },
-                {
-                    "name": "keyword.control.asm",
-                    "match": "^\\.org\\b"
+                    "name": "string.quoted.single.asm",
+                    "match": "'(?:[^'\\\\]|\\\\.)*'"
                 }
             ]
         },
         "identifiers": {
             "patterns": [
                 {
-                    "name": "variable.asm",
-                    "match": "\\%[A-Za-z0-9_]+"
+                    "name": "variable.other.asm",
+                    "match": "\\b[A-Za-z_][A-Za-z0-9_]*\\b"
                 }
             ]
         }

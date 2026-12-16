@@ -58,9 +58,13 @@ async function getAvrdude() {
 
       if (!fs.existsSync(targetDir))
         fs.mkdirSync(targetDir, { recursive: true });
-      extractArchive({ filePath: tempPath, directory: targetDir });
+      await extractArchive({ filePath: tempPath, directory: targetDir, silent: true });
       if (avrDudeSource.getFileType() === "tar") {
-        fs.chmodSync(path.join(targetDir, 'avrdude'), 0o755); // Make the avrdude binary executable
+        try {
+          fs.chmodSync(path.join(targetDir, "avrdude"), 0o755); // Make the avrdude binary executable
+        } catch (_) {
+          // ignore
+        }
       }
     }
   );

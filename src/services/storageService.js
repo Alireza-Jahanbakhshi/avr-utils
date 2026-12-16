@@ -5,22 +5,35 @@
 
 const vscode = require("vscode");
 
+/** Immediate in-memory cache so writes are visible before the async config update finishes. */
+const settingCache = new Map();
+
+vscode.workspace.onDidChangeConfiguration((event) => {
+  if (event.affectsConfiguration("avr-utils")) {
+    // Drop cached overrides so external edits to settings.json win.
+    settingCache.clear();
+  }
+});
+
 /**
  * @param {string} key
  * @param {any} value
  */
 function setSetting(key, value, global = false) {
-  // Access the configuration for your extension
+  settingCache.set(key, value);
   const config = vscode.workspace.getConfiguration("avr-utils");
-  // Update the setting
-  config.update(key, value, global ? vscode.ConfigurationTarget.Global : vscode.ConfigurationTarget.WorkspaceFolder).then(
-    () => {
-      console.log(`Setting "${key}" updated to:`, value);
-    },
-    (err) => {
-      console.error(`Failed to update setting "${key}":`, err);
-    }
+  const hasWorkspace = !!(
+    vscode.workspace.workspaceFolders && vscode.workspace.workspaceFolders.length
   );
+  const target = global
+    ? vscode.ConfigurationTarget.Global
+    : hasWorkspace
+      ? vscode.ConfigurationTarget.WorkspaceFolder
+      : vscode.ConfigurationTarget.Workspace;
+
+  Promise.resolve(config.update(key, value, target)).catch((err) => {
+    console.error(`Failed to update setting "${key}":`, err);
+  });
 }
 
 /**
@@ -28,10 +41,10 @@ function setSetting(key, value, global = false) {
  * @param {any} defaultValue
  */
 function getSetting(key, defaultValue = undefined) {
-  // Access the configuration for your extension
+  if (settingCache.has(key)) {
+    return settingCache.get(key);
+  }
   const config = vscode.workspace.getConfiguration("avr-utils");
-
-  // Retrieve the setting
   return config.get(key, defaultValue);
 }
 
@@ -49,5 +62,5 @@ class Setting {
 module.exports = {
   setSetting,
   getSetting,
-  Setting
+  Setting,
 };

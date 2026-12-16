@@ -1,195 +1,231 @@
-[![Discord Server](https://img.shields.io/discord/1359270749642424611)](https://discord.gg/QjKKyBE873) 
+# AVR Utils
 
-# avr-utils README
+[![VS Code](https://img.shields.io/badge/VS%20Code-%5E1.75.0-007ACC?logo=visualstudiocode&logoColor=white)](https://code.visualstudio.com/)
+[![Version](https://img.shields.io/badge/version-0.3.2-2dd4bf)](package.json)
+[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Welcome to **`avr-utils`**.
+A complete AVR development toolkit for Visual Studio Code. Build firmware for AVR microcontrollers, upload it over common programmers, monitor serial output, and write code with AVR-aware completions and diagnostics - without leaving the editor.
 
-This extension helps users to write and compile code for their AVR microcontrollers straight from the comfort of their favorite code editor, **VSCode**.
+This release rebuilds and extends the original AVR Utils extension structure with faster compilation, cached language tooling, a redesigned serial monitor, and safer flashing.
 
-```yaml
-New Features:
-- Progress bar when downloading toolchain.
-- Better error message diagnostics (Big Improvement!)
-- Simplified Commenting of code.
-- Added Upload functionality: Upload .hex or .elf files directly to your AVR microcontroller.
-- Automatic avrdude download for Windows, Linux, and macOS — with redirect handling and platform-specific archive support.
-- Programmer type dropdown expanded: supports 13+ common avrdude programmer options.
-- Improved upload success detection and error handling
-- Added Serial Monitor: Monitor and interact with your AVR microcontroller via a serial port directly in VSCode.
-```
+![AVR Utils overview](assets/readme/hero.png)
 
----
+## Highlights in 0.3.2
 
-> Authors: [@Alireza-Jahanbakhshi](https://github.com/Alireza-Jahanbakhshi), [@StrongTheDev](https://github.com/StrongTheDev)
+- **Faster builds** - single-pass `avr-gcc` compile + link, direct process spawning without a shell, and `avr-objcopy` HEX generation.
+- **Faster editor tooling** - cached toolchain header listings, cached source/header file scans, and cached symbol parsing for Go to Definition.
+- **Smarter uploads** - verifies avrdude results correctly, removes duplicate output, and detects MCU signature mismatches with a one-click switch, rebuild, and upload flow.
+- **Serial Monitor re-enabled** - fully rewritten theme-aware webview with port discovery, baud selection, timestamps, TX/RX styling, pause, and live data rate.
+- **Rich IntelliSense** - AVR C snippets, register and bit completions, libc helpers, include completion, and AVR Assembly completions.
+- **Better diagnostics** - compiler errors and warnings mapped to the Problems panel, plus a dedicated AVR Utils output channel.
 
 ## Features
 
-### 🔧 Projects: Creating and Importing
+### Projects
 
-- **Create or Import**  
-  Easily create a new AVR project or import an existing one from Microchip/Atmel Studio.
+- Create a new AVR project with a ready-to-build `main.c` and `.vscode/avr_project.json`.
+- Open and work with projects created in Microchip Studio / Atmel Studio, including redundant project folders.
+- Project settings such as MCU, programmer, port, and serial preferences are stored per project.
 
-  ![IMAGE](https://github.com/StrongTheDev/avr-utils/raw/main/assets/readme/1a-create-or-import.mp4.gif)
+### Build
 
-  - Automatically prompts for folder and project name  
-  - Supports importing `.atsln` or `.cproj` projects  
-  - Fully offline toolchain support (recommended)  
+![Build and upload pipeline](assets/readme/build-upload.png)
 
-  ![IMAGE](https://github.com/StrongTheDev/avr-utils/raw/main/assets/readme/1b-project-name.mp4.gif)
+- Compiles the active `.c` file and links it to an ELF in one `avr-gcc` pass.
+- Converts the ELF to Intel HEX with `avr-objcopy`.
+- Supports AVR Assembly sources with `avr-as`.
+- Build output is written to `Debug/<project>.elf` and `Debug/<project>.hex` (or the redundant project folder for Microchip Studio projects).
+- Full build log is available in the **AVR Utils** output channel.
+- Errors and warnings appear in the **Problems** panel.
+- Status bar shows build progress, success, or failure.
 
-- **No Toolchain? No Problem**  
-  You’ll be prompted to either locate an existing toolchain (e.g., from Microchip Studio) or download one directly.
+### Upload
 
-  ![folders](https://github.com/StrongTheDev/avr-utils/raw/main/assets/readme/1c-toolchain-directory.png)  
-  ![IMAGE](https://github.com/StrongTheDev/avr-utils/raw/main/assets/readme/1c-no-toolchain.mp4.gif)
+- Uploads the generated HEX file using `avrdude`.
+- Saves programmer, port, MCU, and fuse settings in `.vscode/avr_project.json`.
+- Detects a missing bundled avrdude and offers to download it automatically or use the system installation.
+- Lists detected serial ports when selecting a programmer port.
+- Supports common programmers including:
 
-- **Select a Device First**  
-  Pick your microcontroller before building — ensures proper header files are used.
+```text
+usbasp, avrisp2, avrisp, arduino, usbtiny, stk500v1, stk500v2, wiring,
+dragon_isp, dragon_dw, jtag1, jtag2, pickit2, ponyser, buspirate
+```
 
-  ![IMAGE](https://github.com/StrongTheDev/avr-utils/raw/main/assets/readme/1d-select-first-prompt.mp4.gif)  
-  ![IMAGE](https://github.com/StrongTheDev/avr-utils/raw/main/assets/readme/1e-select-and-build.mp4.gif)  
-  ![IMAGE](https://github.com/StrongTheDev/avr-utils/raw/main/assets/readme/1f-build-outputs.mp4.gif)
+- **MCU signature mismatch handling** - if avrdude reports a different chip than the selected device, the extension offers to switch to the detected MCU, rebuild the firmware for that target, and upload again.
 
----
+### Serial Monitor
 
-### ⚡ Uploading to Microcontroller
+![Serial Monitor interface](assets/readme/serial-monitor.png)
 
-#### >> Upload with Saved Programmer Settings and Auto-Download
+Open the Serial Monitor beside the editor from the command palette, editor title bar, or status bar.
 
-The extension supports uploading your compiled `.hex` file to an AVR microcontroller with a smooth UX:
+- Select a detected serial port or enter a custom port.
+- Choose baud rate from 300 to 1,000,000.
+- Connect and disconnect without closing the panel.
+- Line ending options: None, Newline, Carriage Return, Both NL & CR.
+- Auto-scroll and timestamp toggles.
+- Pause and resume incoming data.
+- Clear output and send history with Up/Down arrow keys.
+- TX and RX lines are visually distinguished.
+- Live lines-per-second indicator.
+- Handles `\n`, `\r`, and `\r\n` line endings, including split packets and partial lines without a newline.
+- Theme-aware styling that follows the active VS Code theme.
+- Serial settings are saved per project.
 
-- ✅ **Saved Upload Settings**  
-  After the first upload, settings like `programmer`, `mcu`, and `port` are saved to `.vscode/avr_project.json`. You’ll be prompted to reuse or reconfigure them next time.
+### IntelliSense and Navigation
 
-- ✅ **Expanded Programmer Selection**  
-  Choose from a comprehensive list of programmer types:
+![IntelliSense and snippets](assets/readme/intellisense.png)
 
-  ```
-  usbasp, avrisp2, stk500v1, stk500v2, arduino, wiring,
-  avrisp, usbtiny, dragon_isp, dragon_dw, jtag1, jtag2, pickit2, ponyser
-  ```
+**AVR C**
 
-- ✅ **Automatic avrdude Download**  
-  - Downloads platform-specific avrdude (Windows, Linux, macOS) if missing  
-  - Handles GitHub redirects  
-  - Progress reporting during download  
-  - Extracts to toolchain bin folder  
-  - Grants executable permission on Unix systems automatically
+- Snippets for `main`, `while(1)`, `for`, `if`, `if/else`, `switch`, `ISR`, delays, includes, pin setup, bit set/clear/toggle/read, structs, and enums.
+- AVR register and bit-name completion, including symbols parsed from the selected MCU header.
+- avr-libc helpers such as `_delay_ms`, `_delay_us`, `sei`, `cli`, `_BV`, `bit_is_set`, `pgm_read_byte`, and `PROGMEM`.
+- Local `#define`, function, and typedef symbols.
+- `#include <...>` completion for toolchain headers and `#include "..."` completion for workspace/local headers.
+- Clickable include links.
+- Go to Definition for device header symbols, included workspace headers, and symbols in the current file.
 
-- ✅ **Improved Upload Handling**  
-  - Robust success detection using multiple indicators (exit code, completion message, verification status)  
-  - Detailed error reporting with full output  
-  - USBasp support without port requirement maintained  
-  - Configurable fuse settings with defaults for atmega16
+**AVR Assembly**
 
-- ✅ **Fallbacks & Robustness**  
-  - Detailed console logging for upload results and errors
-  - Will fallback to system-installed `avrdude` if download skipped  
-  - Verifies `avrdude` exists post-install  
-  - All errors are logged for transparency
+- Full AVR instruction completion with descriptions.
+- Assembler directives, registers, local labels, and program templates.
+- Improved syntax highlighting for instructions, directives, labels, registers, numbers, strings, and comments.
+- Language configuration for `;` comments and pairs.
 
-🔁 Use "Upload to Microcontroller" from the Command Palette or press `F5`.
+### Status Bar and Commands
 
-> 💡 Make sure the compiled `.hex` exists inside your `Debug` folder.
+The status bar shows quick actions while editing AVR files: **Build**, **Upload**, device selector, and **Serial**.
 
+| Command | Keybinding | Description |
+| --- | --- | --- |
+| `AVR Utils: Create New Project` | - | Create a new AVR project |
+| `AVR Utils: Open Microchip Project` | - | Open a Microchip Studio / Atmel Studio project |
+| `AVR Utils: Build/Compile` | `F4` | Compile the active source file |
+| `AVR Utils: Upload to Microcontroller` | `F5` | Build and upload using saved settings |
+| `AVR Utils: Change Upload settings & Upload` | `Alt` + Upload | Configure programmer/port and upload |
+| `AVR Utils: Select Device` | - | Choose the target AVR MCU |
+| `AVR Utils: Open Serial Monitor` | - | Open the serial monitor panel |
+| `AVR Utils: Download Toolchain` | - | Download and extract the AVR toolchain |
 
-> 
+### Settings
 
-------
+| Setting | Default | Description |
+| --- | --- | --- |
+| `avr-utils.toolchain.path` | `~\Documents\AVR Utils\toolchain` | Path to the AVR toolchain containing `bin/avr-gcc` |
+| `avr-utils.build.optimization` | `-Os` | Optimization flag passed to `avr-gcc` (`-Os`, `-O0`, `-O1`, `-O2`, `-O3`) |
+| `avr-utils.build.extraFlags` | `["-Wall"]` | Extra flags passed to `avr-gcc`, for example `-DF_CPU=16000000UL` |
+| `avr-utils.serial.defaultBaudRate` | `9600` | Default serial monitor baud rate |
+| `avr-utils.serial.defaultPort` | `""` | Default serial port, for example `COM3` or `/dev/ttyUSB0` |
+| `avr-utils.serial.lineEnding` | `Newline` | Line ending appended to sent data |
+| `avr-utils.serial.timestamps` | `false` | Show timestamps in serial output |
 
-### 📡 Serial Monitor
+## Installation
 
-#### >> Monitor and Interact with Your AVR Microcontroller
+### From VSIX
 
-The extension now includes a Serial Monitor to communicate with your AVR microcontroller via a serial port:
+Build or download `avr_utils.vsix`, then run:
 
-- ✅ 
+```bash
+code --install-extension avr_utils.vsix
+```
 
-  Interactive Serial Communication
+Or in VS Code open **Extensions**, click the `...` menu, and choose **Install from VSIX...**.
 
-  - Open the Serial Monitor to view incoming data from your microcontroller and send messages back.
-  - Supports selecting a serial port and baud rate via quick pick.
+### Requirements
 
-- ✅ 
+- Visual Studio Code `^1.75.0`.
+- AVR toolchain with `avr-gcc`, `avr-as`, and `avr-objcopy`.
+- `avrdude` for uploading (the extension can download it into the toolchain `bin` directory).
 
-  Modern UI
+## Project Structure
 
-  - Features a toolbar with:
-    - Line ending selection (None, Newline, Carriage Return, Both NL & CR).
-    - Start/Stop button to toggle monitoring.
-    - Clear button to clear the output.
-    - Autoscroll toggle to control scrolling behavior.
-    - Data rate indicator (lines per second).
-  - Styled with a dark theme, hover effects, and tooltips for better usability.
+![Extension architecture](assets/readme/architecture.png)
 
-- ✅ 
+```text
+avr-utils/
+|-- src/
+|   |-- extension.js                 # Activation, context tracking, lifecycle events
+|   |-- registerCommands.js          # Registers all extension commands
+|   |-- registerProviders.js         # Registers completion, definition, link, diagnostics providers
+|   |-- commands/
+|   |   |-- build/
+|   |   |   |-- compile.js           # Build precondition checks and flow
+|   |   |   |-- upload.js            # Upload flow, avrdude invocation, MCU mismatch recovery
+|   |   |-- device/
+|   |   |   |-- select.js            # Device quick pick and project config loading
+|   |   |   |-- serialMonitor.js     # Serial monitor webview, port I/O, settings
+|   |   |-- project/
+|   |   |   |-- create.js            # Project scaffolding
+|   |   |   |-- open.js              # Microchip Studio project import
+|   |   |-- tools/
+|   |       |-- runCompiler.js       # avr-gcc / avr-as / avr-objcopy process runner
+|   |       |-- runAvrdude.js        # avrdude process runner
+|   |       |-- getToolchain.js      # Toolchain download and extraction
+|   |       |-- getAvrdude.js        # avrdude download and extraction
+|   |-- core/
+|   |   |-- contextManager.js        # Extension context access
+|   |   |-- workspaceManager.js      # Active workspace tracking
+|   |   |-- deviceManager.js         # Selected MCU state
+|   |-- providers/
+|   |   |-- completionsProvider.js   # AVR C and assembly completions/snippets
+|   |   |-- definitionProvider.js    # Cached Go to Definition
+|   |   |-- diagnosticsProvider.js   # Compiler output to VS Code diagnostics
+|   |   |-- documentLinkProvider.js  # Clickable #include paths
+|   |-- services/
+|   |   |-- storageService.js        # Cached settings management
+|   |-- ui/
+|   |   |-- statusBar.js             # Build, upload, device, serial actions
+|   |   |-- outputChannel.js         # AVR Utils output channel
+|   |-- util/
+|   |   |-- constants.js             # Device database helpers, build paths, caches
+|   |   |-- toolchain.js             # Toolchain paths, detection, validation
+|   |   |-- fileSystem.ts            # Project config persistence and deep merge
+|   |   |-- serialPorts.js           # Serial port discovery
+|   |   |-- download.js              # Download helpers and redirects
+|   |   |-- decompression.js         # ZIP / tar.gz extraction
+|   |   |-- events.js                # Internal extension events
+|   |-- storage/
+|       |-- device_and_file.json     # MCU to device header mapping
+|-- syntax/
+|   |-- avr-c.json                   # AVR C grammar
+|   |-- asm.json                     # AVR assembly grammar
+|   |-- extra-config.json            # AVR C language configuration
+|   |-- asm-config.json              # Assembly language configuration
+|-- assets/
+|   |-- icons/                       # Extension icons
+|   |-- readme/                      # README diagrams and visuals
+|-- dist/
+|   |-- extension.js                 # Bundled extension entry (generated)
+|   |-- storage/                     # Runtime device database
+|-- esbuild.js                       # Bundle configuration
+|-- package.json                     # Extension manifest and settings
+```
 
-  Performance Optimization
+## Development
 
-  - Throttles updates to the UI every 100ms to prevent freezing.
-  - Limits the output to 500 lines to maintain performance.
+```bash
+# Install dependencies
+npm install
 
-- ✅ 
+# Build the extension bundle
+npm run build
 
-  Error Handling
+# Watch mode with source maps
+npm run esbuild-watch
 
-  - Displays error messages for serial port operations (e.g., failed to open port, write errors).
-  - Automatically closes the Serial Monitor if the port is disconnected.
+# Package the VSIX as avr_utils.vsix
+npm run pack
+```
 
-🔁 Use "Open Serial Monitor" from the Command Palette to launch the Serial Monitor.
+The extension is bundled with esbuild. Native SerialPort modules are kept external and included in the VSIX through production dependencies.
 
-> 💡 The Serial Monitor opens as a panel beside your active editor. Ensure your microcontroller is connected and sending data.
+## Credits
 
----
+- Original AVR Utils authors: [Alireza Jahanbakhshi](https://github.com/Alireza-Jahanbakhshi) and [Daniel Strong Agani](https://github.com/StrongTheDev).
+- This release is developed on top of the original AVR Utils extension architecture with performance, IntelliSense, upload reliability, documentation, and UI improvements.
 
-### ✨ Code Completions & Definitions
+## License
 
-- **Toolchain Headers**  
-  Autocompletion works for all `avr/io.h` and other standard headers.
-
-  ![IMAGE](https://github.com/StrongTheDev/avr-utils/raw/main/assets/readme/2a-completions.mp4.gif)
-
-- **Header Links**  
-  Clickable includes to quickly navigate your project files.
-
-  ![IMAGE](https://github.com/StrongTheDev/avr-utils/raw/main/assets/readme/2b-header-links.mp4.gif)
-
-- **Register & Symbol Definitions**  
-  Works for both MCU-defined symbols like `PORTB` and user-defined functions.
-
-  ![IMAGE](https://github.com/StrongTheDev/avr-utils/raw/main/assets/readme/3a-definitions-from-device-headers.mp4.gif)  
-  ![IMAGE](https://github.com/StrongTheDev/avr-utils/raw/main/assets/readme/3b-definitions-from-own-headers.mp4.gif)
-
----
-
-## ⚙ Command Palette Contributions
-
-Press `Ctrl+Shift+P` or `Cmd+Shift+P` → Type **AVR Utils** to access:
-
-- **Create Project**
-- **Open Microchip Project**
-- **Build/Compile** (also `F4`)
-- **Upload to Microcontroller** (`F5`)
-- **Open Serial Monitor** 
-
----
-
-## 🧰 Settings Contributions
-
-Search for **AVR Utils** in VSCode settings:
-
-- **Show terminal at each build** – toggle to view/hide build logs during compilation.
-
----
-
-## 🐞 Known Issues
-
-- `ms-vscode.cpptools` may cause red squiggles for `AVR C` projects.  
-  Use the built-in **AVR C** language mode (auto-assigned to `.c` files) for better compatibility.
-
-  ![IMAGE](assets/readme/5-languages.mp4.gif)
-
----
-
-## 📦 Release Notes
-Check the [changelog](CHANGELOG.md) for details on updates and fixes.
+[MIT](LICENSE)

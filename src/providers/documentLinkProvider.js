@@ -1,36 +1,62 @@
 const vscode = require("vscode");
 const path = require("path");
+const fs = require("fs");
 const { getToolchainIncludesDirectory } = require("../util/toolchain");
 
+const includeRe = /^\s*#\s*include\s*([<"])([^>"]+)[>"]/;
+
+function resolveLocalInclude(document, includePath) {
+  const docDir = path.dirname(document.uri.fsPath);
+  const localCandidate = path.join(docDir, includePath);
+  if (fs.existsSync(localCandidate)) return localCandidate;
+
+  const folder = vscode.workspace.getWorkspaceFolder(document.uri);
+  if (folder) {
+    const rootCandidate = path.join(folder.uri.fsPath, includePath);
+    if (fs.existsSync(rootCandidate)) return rootCandidate;
+    return rootCandidate;
+  }
+  return localCandidate;
+}
+
 /**
- *
- * @param {RegExp} regex - RegExp to match e.g `/#include <(.*)>/`
- * @param {string} directory - Directory where the linked files can be found, such that
- * if we have a file at **path/to/file** we can get the file from **`directory/path/to/file`**
- * @returns
+ * Single document link provider that resolves both `<...>` toolchain headers
+ * and `"..."` workspace headers dynamically.
  */
-function newLinkProvider(regex, directory) {
+function createLinkProvider(_regex, _directory) {
   return vscode.languages.registerDocumentLinkProvider(
-    { scheme: "file", language: "avr-c", pattern: "**/*.{c,h}" },
+    { language: "avr-c" },
     {
       provideDocumentLinks: (document) => {
         const links = [];
+        const toolchainDir = getToolchainIncludesDirectory();
         for (let line = 0; line < document.lineCount; line++) {
           const lineText = document.lineAt(line).text;
-          const match = lineText.match(regex);
-          if (match) {
-            links.push(
-              new vscode.DocumentLink(
-                new vscode.Range(
-                  line,
-                  match.index + 10 + match[1].length,
-                  line,
-                  match.index + 10 + match[1].length + match[2].length
-                ),
-                vscode.Uri.file(path.join(directory, match[2]))
-              )
-            );
-          }
+          if (lineText.indexOf("include") === -1) continue;
+          const match = lineText.match(includeRe);
+          if (!match) continue;
+
+          const opening = match[1];
+          const includePath = match[2];
+          const targetStart = lineText.indexOf(includePath, match.index);
+          if (targetStart < 0) continue;
+
+          const targetPath =
+            opening === "<"
+              ? path.join(toolchainDir, includePath)
+              : resolveLocalInclude(document, includePath);
+
+          links.push(
+            new vscode.DocumentLink(
+              new vscode.Range(
+                line,
+                targetStart,
+                line,
+                targetStart + includePath.length
+              ),
+              vscode.Uri.file(targetPath)
+            )
+          );
         }
         return links;
       },
@@ -38,20 +64,16 @@ function newLinkProvider(regex, directory) {
   );
 }
 
-let _idirProv = newLinkProvider(
-  /#(\s*?)include <(.*)>/,
-  getToolchainIncludesDirectory()
-);
+let _idirProv = createLinkProvider(null, null);
+
 function reset() {
-  _idirProv.dispose();
-  _idirProv = newLinkProvider(
-    /#(\s*?)include <(.*)>/,
-    getToolchainIncludesDirectory()
-  );
+  // Links are resolved dynamically (toolchain path, workspace folders and local
+  // files are looked up on each request), so no re-registration is required.
 }
 
 module.exports = {
   includeDirProvider: _idirProv,
-  createLinkProvider: newLinkProvider,
+  createLinkProvider,
   resetIncludeDirectory: reset,
+  getIncludeDirProvider: () => _idirProv,
 };

@@ -5,26 +5,43 @@ const { getSelectedMMCUDevice } = require("../core/deviceManager");
 
 const buildButton = vscode.window.createStatusBarItem(
   vscode.StatusBarAlignment.Right,
-  2
+  4
+);
+const uploadButton = vscode.window.createStatusBarItem(
+  vscode.StatusBarAlignment.Right,
+  3
 );
 const selectDeviceButton = vscode.window.createStatusBarItem(
+  vscode.StatusBarAlignment.Right,
+  2
+);
+const serialButton = vscode.window.createStatusBarItem(
   vscode.StatusBarAlignment.Right,
   1
 );
 
-function buildUp() {
-  buildButton.text = `$(debug-start) Build`;
-  buildButton.tooltip = "Compile the code for the selected device";
+const allButtons = [buildButton, uploadButton, selectDeviceButton, serialButton];
+
+function configureButtons() {
+  buildButton.text = `$(play) Build`;
+  buildButton.tooltip = "AVR Utils: Build / Compile (F4)";
   buildButton.command = "avr-utils.compileProject";
 
-  selectDeviceButton.text = "Select Device";
-  selectDeviceButton.tooltip = "Select a device to compile for";
-  selectDeviceButton.command = "avr-utils.selectDevice";
+  uploadButton.text = `$(cloud-upload) Upload`;
+  uploadButton.tooltip = "AVR Utils: Upload to Microcontroller (F5)";
+  uploadButton.command = "avr-utils.uploadToMicrocontroller";
 
-  buildButton.show();
-  selectDeviceButton.show();
+  serialButton.text = `$(plug) Serial`;
+  serialButton.tooltip = "AVR Utils: Open Serial Monitor";
+  serialButton.command = "avr-utils.openSerialMonitor";
 
-  update();
+  updateDeviceButton(getSelectedMMCUDevice());
+}
+
+function buildUp() {
+  configureButtons();
+  // Visibility is controlled by the active editor language.
+  showOrHideStatusBarUI(false);
 }
 
 /**
@@ -32,31 +49,32 @@ function buildUp() {
  */
 function showOrHideStatusBarUI(isAvrcContext) {
   if (isAvrcContext) {
-    buildButton.show();
-    selectDeviceButton.show();
+    allButtons.forEach((button) => button.show());
   } else {
-    buildButton.hide();
-    selectDeviceButton.hide();
+    allButtons.forEach((button) => button.hide());
   }
 }
 
 function update() {
-  checkForDevice();
+  updateDeviceButton(getSelectedMMCUDevice());
 }
 
-function checkForDevice(device = getSelectedMMCUDevice()) {
+function updateDeviceButton(device) {
   if (device) {
-    selectDeviceButton.text = device;
-    selectDeviceButton.tooltip = `Compiling for ${device}`;
+    selectDeviceButton.text = `$(circuit-board) ${device}`;
+    selectDeviceButton.tooltip = `Compiling for ${device} — click to change device`;
+  } else {
+    selectDeviceButton.text = `$(circuit-board) Select Device`;
+    selectDeviceButton.tooltip = "Select a device to compile for";
   }
+  selectDeviceButton.command = "avr-utils.selectDevice";
 }
 
 function cleanup() {
-  buildButton.dispose();
-  selectDeviceButton.dispose();
+  allButtons.forEach((button) => button.dispose());
 }
 
-events.on(ExtensionEvents.DEVICE_SELECTED, checkForDevice);
+events.on(ExtensionEvents.DEVICE_SELECTED, updateDeviceButton);
 events.on(ExtensionEvents.EXTENSION_ACTIVATED, buildUp);
 events.on(ExtensionEvents.EXTENSION_DEACTIVATED, cleanup);
 events.on(ExtensionEvents.IS_AVRC_CONTEXT, showOrHideStatusBarUI);
@@ -64,8 +82,8 @@ events.on(ExtensionEvents.COMPILATION_STARTED, () => {
   buildButton.text = `$(sync~spin) Building...`;
 });
 events.on(ExtensionEvents.COMPILATION_FAILED, () => {
-  buildButton.text = `$(close) Build Failed`;
+  buildButton.text = `$(error) Build Failed`;
 });
 events.on(ExtensionEvents.COMPILATION_FINISHED, () => {
-  buildButton.text = `$(debug-start) Build`;
+  buildButton.text = `$(play) Build`;
 });

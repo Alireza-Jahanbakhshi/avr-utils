@@ -1,12 +1,5 @@
 const vscode = require("vscode");
-const fs = require("fs");
 const path = require("path");
-const os = require("os");
-const {
-  currentFileExtension,
-  redundantDirectory,
-} = require("../../util/constants");
-// const { extensionDataStorageObject } = require("../../util/fileSystem");
 const {
   getWorkspaceName,
   getWorkspaceFolderPath,
@@ -17,36 +10,48 @@ const {
 } = require("../../providers/documentLinkProvider");
 const { getSelectedMMCUDevice } = require("../../core/deviceManager");
 const {
-  getToolchainDirectory,
   testToolchainExistence,
   manuallyLocateOrDownloadToolchain,
 } = require("../../util/toolchain");
-const {
-  generateDiagnostics,
-  clearDiagnostics,
-} = require("../../providers/diagnosticsProvider");
-const { events, ExtensionEvents } = require("../../util/events");
 const runCompiler = require("../tools/runCompiler");
 
-async function compileProject() {
-  if (!executedWithinWorkspace()) return;
-  if (currentFileExtension() == ".h") return;
-  vscode.workspace.saveAll();
+async function compileProject(editorArg) {
+  if (!executedWithinWorkspace()) return { success: false };
+
+  const editor = editorArg || vscode.window.activeTextEditor;
+  if (!editor) {
+    vscode.window.showErrorMessage("Open a source file to build.");
+    return { success: false };
+  }
+
+  const ext = path.extname(editor.document.fileName).toLowerCase();
+  if (ext === ".h") {
+    vscode.window.showWarningMessage(
+      "Header files cannot be built directly. Open a .c or .asm file instead."
+    );
+    return { success: false };
+  }
+
+  await vscode.workspace.saveAll();
 
   if (!testToolchainExistence().success) {
-    manuallyLocateOrDownloadToolchain();
+    await manuallyLocateOrDownloadToolchain();
     resetIncludeDirectory();
-    return;
-  }
-  if (!getSelectedMMCUDevice() && currentFileExtension() === ".c") {
-    vscode.window.showErrorMessage("Please select a device first");
-    return;
+    return { success: false };
   }
 
-  await runCompiler();
+  if (!getSelectedMMCUDevice() && ext === ".c") {
+    const action = await vscode.window.showErrorMessage(
+      "No AVR device selected. Select a device to build for.",
+      "Select Device"
+    );
+    if (action === "Select Device") {
+      await vscode.commands.executeCommand("avr-utils.selectDevice");
+    }
+    if (!getSelectedMMCUDevice()) return { success: false };
+  }
+
+  return await runCompiler(editor);
 }
-
-// compilations
-
 
 module.exports = compileProject;

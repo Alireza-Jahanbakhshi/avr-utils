@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="470" viewBox="0 0 1200 470" role="img" aria-label="AVR Utils serial monitor interface">
+  <defs>
+    <linearGradient id="bg4" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#0e1928"/>
+    </linearGradient>
+    <style>
+      .sans { font-family: 'Segoe UI', Arial, sans-serif; }
+      .mono { font-family: Consolas, 'Courier New', monospace; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="470" rx="18" fill="url(#bg4)"/>
+  <text x="48" y="52" class="sans" font-size="24" font-weight="700" fill="#f8fafc">Integrated Serial Monitor</text>
+  <text x="48" y="78" class="sans" font-size="13" fill="#7f92ad">Theme-aware webview with port discovery, baud selection, timestamps, TX/RX styling, and live data rate.</text>
+
+  <g transform="translate(48, 108)">
+    <rect width="1104" height="318" rx="12" fill="#111c2e" stroke="#263b56"/>
+
+    <rect width="1104" height="58" rx="12" fill="#16243a"/>
+    <rect y="46" width="1104" height="12" fill="#16243a"/>
+
+    <g class="sans" font-size="12">
+      <rect x="16" y="14" width="142" height="30" rx="5" fill="#0d1727" stroke="#35506f"/>
+      <text x="28" y="33" class="mono" fill="#cbd5e1">COM4</text>
+
+      <rect x="168" y="14" width="86" height="30" rx="5" fill="#0d1727" stroke="#35506f"/>
+      <text x="180" y="33" class="mono" fill="#cbd5e1">115200</text>
+
+      <rect x="264" y="14" width="94" height="30" rx="5" fill="#b52020"/>
+      <text x="288" y="33" fill="#ffffff">Disconnect</text>
+
+      <rect x="368" y="14" width="66" height="30" rx="5" fill="#26374f"/>
+      <text x="387" y="33" fill="#dbe7f5">Clear</text>
+
+      <rect x="446" y="20" width="13" height="13" rx="2" fill="#2dd4bf"/>
+      <text x="466" y="32" fill="#a9b7cc">Auto-scroll</text>
+
+      <rect x="556" y="20" width="13" height="13" rx="2" fill="#2dd4bf"/>
+      <text x="576" y="32" fill="#a9b7cc">Timestamps</text>
+
+      <rect x="674" y="14" width="150" height="30" rx="5" fill="#0d1727" stroke="#35506f"/>
+      <text x="686" y="33" fill="#cbd5e1">Newline</text>
+
+      <circle cx="852" cy="29" r="5" fill="#34d399"/>
+      <text x="864" y="33" fill="#cbd5e1">COM4 @ 115200</text>
+
+      <text x="1030" y="33" class="mono" fill="#7f92ad" font-size="11">18.4 lines/s</text>
+    </g>
+
+    <g class="mono" font-size="13">
+      <text x="24" y="96" fill="#5f7692">00:14:02.118</text>
+      <text x="132" y="96" fill="#d7e6f5">AVR Utils serial monitor ready</text>
+
+      <text x="24" y="126" fill="#5f7692">00:14:03.540</text>
+      <text x="132" y="126" fill="#d7e6f5">Temperature: 24.6 C</text>
+
+      <text x="24" y="156" fill="#5f7692">00:14:04.210</text>
+      <text x="132" y="156" fill="#4fc1ff">LED ON</text>
+
+      <text x="24" y="186" fill="#5f7692">00:14:05.882</text>
+      <text x="132" y="186" fill="#d7e6f5">ADC0: 512  ADC1: 508</text>
+
+      <text x="24" y="216" fill="#5f7692">00:14:07.440</text>
+      <text x="132" y="216" fill="#d7e6f5">Uptime: 00:01:42</text>
+
+      <text x="24" y="246" fill="#5f7692">00:14:08.015</text>
+      <text x="132" y="246" fill="#4fc1ff">STATUS</text>
+    </g>
+
+    <rect x="0" y="270" width="1104" height="48" rx="12" fill="#16243a"/>
+    <rect y="270" width="1104" height="12" fill="#16243a"/>
+    <rect x="16" y="280" width="972" height="30" rx="5" fill="#0d1727" stroke="#35506f"/>
+    <text x="30" y="300" class="mono" font-size="13" fill="#6f84a0">Type a message and press Enter...</text>
+    <rect x="1000" y="280" width="88" height="30" rx="5" fill="#0e639c"/>
+    <text x="1032" y="299" class="sans" font-size="12" fill="#ffffff">Send</text>
+  </g>
+</svg>

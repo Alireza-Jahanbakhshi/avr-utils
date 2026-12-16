@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="380" viewBox="0 0 1200 380" role="img" aria-label="Build and upload pipeline">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#0d1b22"/>
+    </linearGradient>
+    <style>
+      .sans { font-family: 'Segoe UI', Arial, sans-serif; }
+      .mono { font-family: Consolas, 'Courier New', monospace; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="380" rx="18" fill="url(#bg2)"/>
+  <text x="48" y="54" class="sans" font-size="24" font-weight="700" fill="#f8fafc">Build and Upload Pipeline</text>
+  <text x="48" y="80" class="sans" font-size="13" fill="#7f92ad">Single-pass compilation, diagnostics, and verified flashing with MCU signature detection.</text>
+
+  <g transform="translate(48, 116)">
+    <rect width="320" height="212" rx="12" fill="#111c2e" stroke="#233750"/>
+    <text x="22" y="36" class="sans" font-size="13" font-weight="600" fill="#38bdf8">01  BUILD</text>
+    <text x="22" y="68" class="mono" font-size="12" fill="#cbd5e1">avr-gcc  -mmcu=... -Os</text>
+    <text x="22" y="92" class="mono" font-size="12" fill="#7f92ad">main.c  -&gt;  project.elf</text>
+    <text x="22" y="124" class="mono" font-size="12" fill="#cbd5e1">avr-objcopy -O ihex</text>
+    <text x="22" y="148" class="mono" font-size="12" fill="#7f92ad">project.elf  -&gt;  project.hex</text>
+    <rect x="22" y="168" width="180" height="26" rx="5" fill="#0f2b25" stroke="#1f5d4b"/>
+    <text x="34" y="185" class="sans" font-size="11" fill="#86efac">Problems panel diagnostics</text>
+  </g>
+
+  <g transform="translate(404, 116)">
+    <rect width="320" height="212" rx="12" fill="#111c2e" stroke="#233750"/>
+    <text x="22" y="36" class="sans" font-size="13" font-weight="600" fill="#2dd4bf">02  UPLOAD</text>
+    <text x="22" y="68" class="mono" font-size="12" fill="#cbd5e1">avrdude -c programmer</text>
+    <text x="22" y="92" class="mono" font-size="12" fill="#7f92ad">-p mcu -P port -U flash:w:...</text>
+    <text x="22" y="124" class="mono" font-size="12" fill="#cbd5e1">Verify signature</text>
+    <text x="22" y="148" class="mono" font-size="12" fill="#7f92ad">Detect MCU mismatch</text>
+    <rect x="22" y="168" width="224" height="26" rx="5" fill="#2a2112" stroke="#6b4e16"/>
+    <text x="34" y="185" class="sans" font-size="11" fill="#fcd34d">One-click switch, rebuild and upload</text>
+  </g>
+
+  <g transform="translate(760, 116)">
+    <rect width="320" height="212" rx="12" fill="#111c2e" stroke="#233750"/>
+    <text x="22" y="36" class="sans" font-size="13" font-weight="600" fill="#c084fc">03  MONITOR</text>
+    <text x="22" y="68" class="mono" font-size="12" fill="#cbd5e1">COM4 @ 115200 baud</text>
+    <text x="22" y="92" class="mono" font-size="12" fill="#7f92ad">RX  Temperature: 24.6 C</text>
+    <text x="22" y="116" class="mono" font-size="12" fill="#4fc1ff">TX  LED ON</text>
+    <text x="22" y="140" class="mono" font-size="12" fill="#7f92ad">RX  Uptime: 00:01:42</text>
+    <rect x="22" y="168" width="176" height="26" rx="5" fill="#13253f" stroke="#2a4a66"/>
+    <text x="34" y="185" class="sans" font-size="11" fill="#9fd8ee">Theme-aware webview</text>
+  </g>
+
+  <g fill="none" stroke="#3b5b7a" stroke-width="2">
+    <path d="M378 222 H396"/>
+    <path d="M734 222 H752"/>
+  </g>
+  <path d="M396 216 L404 222 L396 228 Z" fill="#3b5b7a"/>
+  <path d="M752 216 L760 222 L752 228 Z" fill="#3b5b7a"/>
+</svg>
