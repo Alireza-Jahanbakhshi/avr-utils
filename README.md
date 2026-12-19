@@ -223,8 +223,8 @@ The extension is bundled with esbuild. Native SerialPort modules are kept extern
 
 ## Credits
 
-- Original AVR Utils authors: [Alireza Jahanbakhshi](https://github.com/Alireza-Jahanbakhshi) and [Daniel Strong Agani](https://github.com/StrongTheDev).
-- This release is developed on top of the original AVR Utils extension architecture with performance, IntelliSense, upload reliability, documentation, and UI improvements.
+- AVR Utils authors: [Alireza Jahanbakhshi](https://github.com/Alireza-Jahanbakhshi) and [Daniel Strong Agani](https://github.com/StrongTheDev).
+- This release is developed the original AVR Utils extension architecture with performance, IntelliSense, upload reliability, documentation, and UI improvements.
 
 ## License
 
